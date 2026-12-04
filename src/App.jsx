@@ -10,7 +10,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { createClient } from '@supabase/supabase-js'
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "https://vzagzdrfgrllngjwkobi.supabase.co"
-const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || ""
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_fUe6xnLXC8zBrX3Fdl_k2A_2gGqbuq-"
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
 
 const C = { bg:'#f1f5f9', card:'#fff', border:'#e2e8f0', text:'#0f172a', muted:'#64748b', primary:'#1e3a8a', primary2:'#1d4ed8', accent:'#dbeafe', softBlue:'#eff6ff', green:'#15803d', greenBg:'#f0fdf4', amber:'#b45309', amberBg:'#fffbeb', red:'#b91c1c', redBg:'#fef2f2', purple:'#7c3aed', purpleBg:'#f5f3ff', shadow:'0 4px 20px rgba(15,23,42,0.06)' }
