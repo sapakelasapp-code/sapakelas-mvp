@@ -97,11 +97,15 @@ export default function App(){
     try{ setAudit(await q('audit_log')) }catch{}
     setLoading(false)
   }
-  async function login(e){ e.preventDefault(); setPesan(''); const {data,error}=await supabase.auth.signInWithPassword({email,password}); if(error){ setPesan('Login gagal: '+error.message); return } setUser(data.user) }
-  async function logout(){ await supabase.auth.signOut(); setUser(null); setProfile(null) }
-  async function catatAudit(aksi, detail){
-    try{ await supabase.from('audit_log').insert({aksi, detail, oleh: namaUser, peran}); }catch{}
-    setAudit(a=> [{aksi, detail, oleh:namaUser, peran, created_at:new Date().toISOString()}, ...a])
+  async function login(e){ e.preventDefault(); setPesan(''); const {data,error}=await supabase.auth.signInWithPassword({email,password}); if(error){ setPesan('Login gagal: '+error.message); return } setUser(data.user); setTimeout(()=> catatAudit('Login'), 300) }
+  async function logout(){ await catatAudit('Logout'); await supabase.auth.signOut(); setUser(null); setProfile(null) }
+  async function catatAudit(aksi, detail=''){
+    const namaBersih = (profile?.nama || namaUser || user?.email || 'Pengguna').toString().trim() || 'Pengguna';
+    const detailBersih = (detail||'').toString().trim();
+    const detailFinal = (detailBersih && detailBersih !== aksi) ? detailBersih : '';
+    const row = {aksi, detail: detailFinal, oleh: namaBersih, peran, created_at: new Date().toISOString()};
+    setAudit(a=> { const last=a[0]; if(last && last.aksi===aksi && last.oleh===namaBersih && Date.now()-new Date(last.created_at||0).getTime()<2000) return a; return [row, ...a].slice(0,100); });
+    try{ await supabase.from('audit_log').insert(row); }catch{}
   }
   async function tambah(tabel, payload, pesanOk){
     const {error}=await supabase.from(tabel).insert(payload)
@@ -334,7 +338,7 @@ export default function App(){
       </section>)}
 
       {/* AUDIT */}
-      {menu==='audit' && (<section><h2 style={{margin:0}}>Audit Log</h2><p style={{color:C.muted}}>Siapa mengubah apa, kapan. Hanya Kepsek / Operator.</p>{!bisaPenuh?<p>Tidak ada akses.</p>:audit.length===0?<p style={{color:C.muted}}>- Belum ada data audit. Setiap tambah / ubah / hapus akan tercatat di sini.</p>:audit.map((a,i)=> <div key={i} style={{...S.card,padding:'10px 14px',marginBottom:6}}>{(a.created_at||'').slice(0,16)} — {a.oleh} ({a.peran}) — {a.aksi} — {a.detail}</div>)}</section>)}
+      {menu==='audit' && (<section><h2 style={{margin:0}}>Audit Log</h2><p style={{color:C.muted}}>Siapa mengubah apa, kapan. Hanya Kepsek / Operator. Tidak bisa dihapus.</p>{!bisaPenuh?<p>Tidak ada akses.</p>:audit.length===0?<p style={{color:C.muted}}>- Belum ada data audit. Setiap tambah / ubah / hapus akan tercatat di sini.</p>:<><div style={{...S.card,display:'flex',gap:8,flexWrap:'wrap',marginBottom:12}}><span style={{background:'#eff6ff',color:'#1e3a8a',padding:'4px 10px',borderRadius:999,fontSize:12,fontWeight:700}}>Total: {audit.length} aktivitas</span><span style={{background:'#f0fdf4',color:'#15803d',padding:'4px 10px',borderRadius:999,fontSize:12,fontWeight:700}}>Login: {audit.filter(a=>/login/i.test(a.aksi||'')).length}</span><span style={{background:'#fffbeb',color:'#b45309',padding:'4px 10px',borderRadius:999,fontSize:12,fontWeight:700}}>Lapor Aman: {audit.filter(a=>/lapor/i.test(a.aksi||'')).length}</span></div><div style={{...S.card,padding:0,overflow:'hidden'}}><table style={{width:'100%',borderCollapse:'collapse'}}><thead><tr style={{background:'#f8fafc'}}><th style={{textAlign:'left',padding:'10px 12px',fontSize:12,color:'#64748b'}}>Waktu</th><th style={{textAlign:'left',padding:'10px 12px',fontSize:12,color:'#64748b'}}>Siapa</th><th style={{textAlign:'left',padding:'10px 12px',fontSize:12,color:'#64748b'}}>Aktivitas</th></tr></thead><tbody>{audit.map((a,i)=>{ const d=a.created_at?new Date(a.created_at):null; const waktuRapi=d&&!isNaN(d)?d.toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'-'; const aksi=(a.aksi||'-').trim(); const det=(a.detail||'').trim(); const showDet=det&&det!==aksi?det:''; const icon=/login/i.test(aksi)?'🟢':/logout/i.test(aksi)?'⚪':/lapor/i.test(aksi)?'🛡️':'✏️'; const siapa=(a.oleh||'Pengguna').toString().trim()||'Pengguna'; return <tr key={i} style={{borderBottom:'1px solid #f1f5f9'}}><td style={{padding:'10px 12px',whiteSpace:'nowrap',fontSize:13}}>{waktuRapi}</td><td style={{padding:'10px 12px',fontSize:13}}><b>{siapa}</b>{a.peran?<span style={{color:'#64748b'}}> ({a.peran})</span>:''}</td><td style={{padding:'10px 12px',fontSize:13}}>{icon} {aksi}{showDet?<span style={{color:'#64748b',fontSize:12}}> — {showDet}</span>:''}</td></tr> })}</tbody></table></div><p style={{fontSize:12,color:'#64748b',marginTop:8}}>Contoh yang benar: <b>03 Des 2026, 07:15 — Ibu Ratna (Kepsek) — 🟢 Login</b> — bukan lagi <i>2026-12-03T07:15 — () — Logout — Logout</i>.</p></>)}</section>)}
 
       {/* JADWAL */}
       {menu==='jadwal' && (<section><h2 style={{margin:0}}>Jadwal Pelajaran</h2>
