@@ -12,7 +12,9 @@
 import { useState, useEffect, useMemo } from 'react'
 import { createClient } from '@supabase/supabase-js'
 
-const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY)
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "https://vzagzdrfgrllngjwkobi.supabase.co"
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_fUe6xnLXC8zBrX3Fdl_k2A_2gGqbuq-"
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
 
 // ---------- PREMIUM DESIGN SYSTEM ----------
 const C = {
